@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TCAS 2569</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#0d0d14;--ink2:#3a3a50;--ink3:#8888a8;
+  --paper:#f0eff8;--white:#ffffff;
+  --accent:#4f46e5;--accent2:#7c3aed;
+  --green:#059669;--amber:#d97706;--red:#e11d48;
+  --sidebar-w:76px;--sidebar-expanded:220px;
+  --radius-lg:24px;--radius-md:16px;--radius-sm:10px;
+  --font:'Anuphan',sans-serif;
+  --r1:#f59e0b;--r2:#ef4444;--r3:#14b8a6;--r4:#6366f1;
+}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);min-height:100vh;display:flex;overflow-x:hidden;}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;
+  width:var(--sidebar-w);
+  background:var(--ink);
+  display:flex;flex-direction:column;align-items:center;
+  padding:18px 0 24px;
+  z-index:100;
+  transition:width 0.3s cubic-bezier(0.4,0,0.2,1);
+  overflow:hidden;
+}
+.sidebar:hover{width:var(--sidebar-expanded);}
+.sidebar-logo{
+  width:44px;height:44px;min-width:44px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;font-weight:800;color:white;
+  margin-bottom:32px;
+  box-shadow:0 4px 16px rgba(79,70,229,0.5);
+  flex-shrink:0;
+}
+.nav-item{
+  width:100%;display:flex;align-items:center;
+  gap:14px;padding:13px 16px;
+  cursor:pointer;
+  border:none;background:transparent;
+  color:rgba(255,255,255,0.45);
+  font-family:var(--font);font-size:0.9rem;font-weight:600;
+  border-radius:0;transition:all 0.2s;
+  position:relative;white-space:nowrap;
+  text-align:left;
+}
+.nav-item .nav-icon{
+  width:44px;min-width:44px;height:44px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:12px;font-size:1.25rem;
+  transition:all 0.2s;flex-shrink:0;
+  background:rgba(255,255,255,0.05);
+}
+.nav-item:hover{color:rgba(255,255,255,0.8);}
+.nav-item:hover .nav-icon{background:rgba(255,255,255,0.1);}
+.nav-item.active{color:white;}
+.nav-item.active .nav-icon{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 4px 14px rgba(79,70,229,0.5);
+}
+.nav-item.active::before{
+  content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:var(--accent);border-radius:3px 0 0 3px;
+}
+.nav-label{opacity:0;transition:opacity 0.2s 0.05s;font-size:0.88rem;}
+.sidebar:hover .nav-label{opacity:1;}
+
+/* ===== MAIN ===== */
+.main{
+  margin-left:var(--sidebar-w);
+  flex:1;min-height:100vh;
+  padding:0;
+  transition:margin-left 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.page{display:none;animation:fadeUp 0.4s ease both;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+
+.topbar{
+  background:rgba(255,255,255,0.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(79,70,229,0.1);
+  padding:20px 32px;
+  display:flex;align-items:center;gap:14px;
+  position:sticky;top:0;z-index:50;
+}
+.topbar h2{font-size:1.4rem;font-weight:800;color:var(--ink);}
+.topbar p{font-size:0.85rem;color:var(--ink3);margin-top:2px;}
+.page-inner{padding:28px 32px 60px;}
+
+/* ===== BG GLOW ===== */
+.bg-glow{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60vw 50vh at 20% 15%,rgba(79,70,229,0.07) 0%,transparent 70%),
+    radial-gradient(ellipse 50vw 40vh at 80% 85%,rgba(124,58,237,0.06) 0%,transparent 70%);
+}
+
+/* ===== CALENDAR PAGE ===== */
+.cal-rounds{display:flex;flex-direction:column;gap:16px;margin-bottom:32px;}
+.round-card{
+  background:white;border-radius:var(--radius-lg);
+  overflow:hidden;
+  box-shadow:0 2px 20px rgba(79,70,229,0.07);
+  border:1px solid rgba(79,70,229,0.08);
+  transition:transform 0.2s,box-shadow 0.2s;
+}
+.round-card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(79,70,229,0.12);}
+.round-header{
+  display:flex;align-items:stretch;
+  min-height:80px;
+}
+.round-num{
+  min-width:90px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  color:white;font-weight:800;
+  gap:2px;
+}
+.round-num .rn-label{font-size:0.7rem;opacity:0.8;letter-spacing:1px;text-transform:uppercase;}
+.round-num .rn-val{font-size:2.2rem;line-height:1;}
+.round-title-block{
+  flex:1;padding:18px 22px;
+  display:flex;align-items:center;gap:16px;
+}
+.round-title-block h3{font-size:1.2rem;font-weight:800;color:var(--ink);}
+.round-title-block p{font-size:0.82rem;color:var(--ink3);margin-top:3px;}
+.round-badge{
+  display:inline-block;padding:5px 14px;border-radius:100px;
+  font-size:0.78rem;font-weight:700;margin-top:6px;
+}
+.round-body{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid rgba(0,0,0,0.05);
+}
+.timeline-col{
+  padding:16px 18px;
+  border-right:1px solid rgba(0,0,0,0.05);
+}
+.timeline-col:last-child{border-right:none;}
+.tl-label{
+  font-size:0.72rem;font-weight:700;letter-spacing:0.8px;
+  text-transform:uppercase;color:var(--ink3);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.tl-label .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.tl-date{
+  font-size:0.9rem;font-weight:700;color:var(--ink);
+  line-height:1.5;
+}
+.tl-sub{font-size:0.78rem;color:var(--ink3);margin-top:3px;line-height:1.5;}
+.tl-important{color:var(--red);font-weight:700;}
+
+/* Upcoming badge */
+.tag-soon{background:rgba(217,119,6,0.12);color:var(--amber);}
+.tag-open{background:rgba(5,150,105,0.12);color:var(--green);}
+.tag-done{background:rgba(136,136,160,0.12);color:var(--ink3);}
+.tag-wait{background:rgba(79,70,229,0.1);color:var(--accent);}
+
+/* summary row */
+.cal-summary{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  margin-bottom:28px;
+}
+.sum-box{
+  background:white;border-radius:var(--radius-md);
+  padding:20px;text-align:center;
+  border:1px solid rgba(79,70,229,0.08);
+  box-shadow:0 2px 12px rgba(79,70,229,0.05);
+}
+.sum-box .sb-num{
+  font-size:2.2rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.sum-box .sb-label{font-size:0.78rem;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-top:4px;}
+
+/* note banner */
+.note-banner{
+  background:linear-gradient(135deg,rgba(79,70,229,0.06),rgba(124,58,237,0.06));
+  border:1px solid rgba(79,70,229,0.14);
+  border-left:4px solid var(--accent);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  padding:14px 20px;
+  font-size:0.86rem;color:var(--ink2);
+  line-height:1.7;margin-top:20px;
+}
+
+/* ===== SHARED CARD ===== */
+.card{
+  background:white;border-radius:var(--radius-lg);
+  padding:28px;margin-bottom:20px;
+  border:1px solid rgba(79,70,229,0.08);
+  box-shadow:0 2px 20px rgba(79,70,229,0.05);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+.section-label{
+  font-size:0.75rem;font-weight:700;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--ink3);
+  margin-bottom:20px;display:flex;align-items:center;gap:10px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:rgba(79,70,229,0.1);}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:0.83rem;font-weight:600;color:var(--ink2);margin-bottom:7px;}
+.form-group input,.form-group select{
+  width:100%;padding:13px 16px;
+  border:1.5px solid rgba(79,70,229,0.14);border-radius:var(--radius-sm);
+  font-family:var(--font);font-size:0.98rem;
+  background:rgba(249,249,255,0.8);color:var(--ink);
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.form-group input:focus,.form-group select:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,0.1);
+}
+.form-group input[disabled]{background:rgba(0,0,0,0.04);color:var(--ink3);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0;}
+.stat-box{
+  background:rgba(79,70,229,0.04);border:1px solid rgba(79,70,229,0.1);
+  border-radius:var(--radius-md);padding:18px 14px;text-align:center;
+}
+.stat-box .slabel{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink3);}
+.stat-box .sval{
+  font-size:2rem;font-weight:800;margin:6px 0 3px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:100px;font-size:0.83rem;font-weight:700;}
+.badge-pass{background:rgba(5,150,105,0.1);color:var(--green);border:1px solid rgba(5,150,105,0.2);}
+.badge-near{background:rgba(217,119,6,0.1);color:var(--amber);border:1px solid rgba(217,119,6,0.2);}
+.badge-fail{background:rgba(225,29,72,0.1);color:var(--red);border:1px solid rgba(225,29,72,0.2);}
+
+/* year bars */
+.year-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(79,70,229,0.05);}
+.year-row:last-child{border-bottom:none;}
+.yr-label{min-width:42px;font-size:0.85rem;font-weight:700;color:var(--ink2);}
+.bar-area{flex:1;}
+.bar-meta{display:flex;justify-content:space-between;font-size:0.76rem;color:var(--ink3);margin-bottom:4px;}
+.bar-track{height:7px;background:rgba(79,70,229,0.08);border-radius:100px;overflow:hidden;margin-bottom:3px;}
+.bar-fill{height:100%;border-radius:100px;transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1);}
+
+/* btn */
+.btn-save{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:11px 22px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:white;border:none;border-radius:100px;
+  font-family:var(--font);font-size:0.88rem;font-weight:700;
+  cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,0.3);
+  transition:transform 0.2s,box-shadow 0.2s;margin-top:10px;
+}
+.btn-save:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(79,70,229,0.4);}
+
+/* GPA */
+.subject-row{
+  display:grid;grid-template-columns:3fr 90px 100px 40px;gap:8px;align-items:end;
+  background:rgba(79,70,229,0.03);padding:12px 14px;border-radius:var(--radius-md);
+  margin-bottom:9px;border:1px solid rgba(79,70,229,0.07);transition:border-color 0.2s;
+}
+.subject-row:hover{border-color:rgba(79,70,229,0.18);}
+.subject-row label{font-size:0.72rem;font-weight:600;color:var(--ink3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;display:block;}
+.subject-row input{
+  width:100%;padding:10px 12px;border:1.5px solid rgba(79,70,229,0.1);border-radius:var(--radius-sm);
+  font-family:var(--font);font-size:0.92rem;background:white;color:var(--ink);outline:none;transition:border-color 0.2s;
+}
+.subject-row input:focus{border-color:var(--accent);}
+.remove-btn{
+  width:36px;height:36px;background:rgba(225,29,72,0.08);color:var(--red);
+  border:none;border-radius:50%;font-size:1rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:background 0.2s;
+}
+.remove-btn:hover{background:rgba(225,29,72,0.18);}
+.gpa-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;}
+.btn-add{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;box-shadow:0 4px 14px rgba(79,70,229,0.3);}
+.btn-clr{background:rgba(225,29,72,0.08);color:var(--red);border:1px solid rgba(225,29,72,0.2);}
+.gpa-actions .btn{
+  padding:10px 20px;border-radius:100px;font-family:var(--font);
+  font-size:0.85rem;font-weight:700;cursor:pointer;border:none;
+  transition:transform 0.2s;
+}
+.gpa-actions .btn:hover{transform:translateY(-1px);}
+.gpa-result{
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);
+  border-radius:var(--radius-lg);padding:32px 24px;text-align:center;margin-top:24px;
+}
+.gpa-result .label{color:rgba(255,255,255,0.7);font-size:0.83rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.gpa-result .number{color:white;font-size:4.5rem;font-weight:800;line-height:1;margin:6px 0;}
+.gpa-result .rank{color:rgba(255,255,255,0.9);font-size:1.1rem;font-weight:600;}
+.gpa-result .credit{color:rgba(255,255,255,0.6);font-size:0.85rem;margin-top:8px;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--ink3);font-size:0.88rem;}
+.empty-state .icon{font-size:2.2rem;margin-bottom:8px;}
+
+/* FACULTY TABLE */
+.faculty-table{width:100%;border-collapse:separate;border-spacing:0;font-size:0.88rem;}
+.faculty-table thead tr th{
+  background:rgba(79,70,229,0.06);color:var(--ink2);font-weight:700;
+  font-size:0.75rem;text-transform:uppercase;letter-spacing:0.7px;padding:11px 13px;
+}
+.faculty-table thead tr th:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm);}
+.faculty-table thead tr th:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0;}
+.faculty-table tbody tr:hover{background:rgba(79,70,229,0.03);}
+.faculty-table td{padding:12px 13px;border-bottom:1px solid rgba(79,70,229,0.06);color:var(--ink2);vertical-align:top;}
+.faculty-table td:first-child{font-weight:700;color:var(--ink);}
+
+/* RECOMMEND */
+.recommend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:20px;}
+.rec-card{
+  background:rgba(255,255,255,0.7);border:1.5px solid rgba(79,70,229,0.1);
+  border-radius:var(--radius-md);padding:20px;transition:transform 0.25s,box-shadow 0.25s;
+}
+.rec-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(79,70,229,0.1);}
+.rec-card.good{border-color:rgba(5,150,105,0.3);background:rgba(5,150,105,0.04);}
+.rec-card.ok{border-color:rgba(217,119,6,0.3);background:rgba(217,119,6,0.04);}
+.rec-card h3{font-size:1rem;font-weight:800;margin-bottom:10px;color:var(--ink);}
+.rec-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:0.85rem;color:var(--ink2);border-bottom:1px solid rgba(79,70,229,0.06);}
+.rec-row:last-child{border:none;}
+
+/* SAVED */
+.saved-list{display:flex;flex-direction:column;gap:7px;}
+.saved-item{
+  display:flex;justify-content:space-between;align-items:center;
+  background:rgba(79,70,229,0.04);border:1px solid rgba(79,70,229,0.08);
+  border-radius:var(--radius-sm);padding:12px 16px;
+}
+.si-name{font-weight:700;font-size:0.9rem;}
+.si-meta{font-size:0.76rem;color:var(--ink3);margin-top:2px;}
+.si-score{font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.btn-clear-all{background:none;border:none;color:var(--red);font-family:var(--font);font-size:0.83rem;font-weight:600;cursor:pointer;padding:8px 0;opacity:0.7;transition:opacity 0.2s;}
+.btn-clear-all:hover{opacity:1;}
+
+/* AL CHECKBOXES */
+.al-checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px;}
+.al-checks label{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(79,70,229,0.05);border:1px solid rgba(79,70,229,0.14);
+  border-radius:100px;padding:7px 14px;font-size:0.83rem;font-weight:600;
+  color:var(--ink2);cursor:pointer;transition:all 0.2s;
+}
+.al-checks label:hover{border-color:var(--accent);color:var(--accent);}
+.al-checks input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;}
+
+/* compare num */
+.compare-num{color:var(--accent);font-weight:700;}
+.trend-up{color:var(--green);font-size:0.76rem;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:7px;}
+::-webkit-scrollbar-track{background:var(--paper);}
+::-webkit-scrollbar-thumb{background:rgba(79,70,229,0.2);border-radius:100px;}
+
+/* MOBILE */
+@media(max-width:700px){
+  .round-body{grid-template-columns:1fr 1fr;}
+  .cal-summary{grid-template-columns:1fr 1fr;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .two-col{grid-template-columns:1fr;}
+  .page-inner{padding:20px 16px 40px;}
+  .topbar{padding:16px;}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">69</div>
+  <button class="nav-item active" onclick="switchPage('calendar')">
+    <span class="nav-icon">📅</span>
+    <span class="nav-label">ปฏิทิน TCAS</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('tpat')">
+    <span class="nav-icon">🎯</span>
+    <span class="nav-label">TPAT</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('alevel')">
+    <span class="nav-icon">📝</span>
+    <span class="nav-label">A-Level</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('gpa')">
+    <span class="nav-icon">🎓</span>
+    <span class="nav-label">คำนวณ GPA</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('recommend')">
+    <span class="nav-icon">🤖</span>
+    <span class="nav-label">แนะนำคณะ</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('faculty')">
+    <span class="nav-icon">🏛️</span>
+    <span class="nav-label">คณะยอดนิยม</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('compare')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">เปรียบเทียบ</span>
+  </button>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ===== CALENDAR PAGE ===== -->
+  <div class="page active" id="page-calendar">
+    <div class="topbar">
+      <div>
+        <h2>📅 ปฏิทิน TCAS 2569</h2>
+        <p>กำหนดการรับสมัครทุกรอบ · ปีการศึกษา 2569</p>
+      </div>
+    </div>
+    <div class="page-inner">
+      <div class="cal-summary">
+        <div class="sum-box"><div class="sb-num">4</div><div class="sb-label">รอบทั้งหมด</div></div>
+        <div class="sum-box"><div class="sb-num">มี.ค.</div><div class="sb-label">เริ่มรอบแรก</div></div>
+        <div class="sum-box"><div class="sb-num">มิ.ย.</div><div class="sb-label">รอบสุดท้าย</div></div>
+        <div class="sum-box"><div class="sb-num">27</div><div class="sb-label">พ.ค. — Deadline รอบ 3</div></div>
+      </div>
+
+      <div class="cal-rounds">
+
+        <!-- รอบ 1 -->
+        <div class="round-card">
+          <div class="round-header">
+            <div class="round-num" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">
+              <span class="rn-label">รอบ</span>
+              <span class="rn-val">1</span>
+            </div>
+            <div class="round-title-block">
+              <div>
+                <h3>Portfolio</h3>
+                <p>คัดเลือกโดยมหาวิทยาลัยใช้ผลงาน Portfolio · ไม่ใช้ A-Level</p>
+                <span class="round-badge tag-done">✓ เสร็จสิ้น</span>
+              </div>
+            </div>
+          </div>
+          <div class="round-body">
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#f59e0b"></span>รับสมัคร</div>
+              <div class="tl-date">มหาวิทยาลัย<br>กำหนด</div>
+              <div class="tl-sub">แต่ละสถาบัน<br>กำหนดเอง</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#6366f1"></span>ประกาศผล</div>
+              <div class="tl-date">4 มี.ค. 69</div>
+              <div class="tl-sub">ประกาศผล<br>ในระบบ</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#14b8a6"></span>ยืนยันสิทธิ์</div>
+              <div class="tl-date">4–5 มี.ค. 69</div>
+              <div class="tl-sub">ยืนยันสิทธิ์<br>ผ่านระบบ</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#e11d48"></span>สละสิทธิ์</div>
+              <div class="tl-date">① 6 มี.ค. 69</div>
+              <div class="tl-sub tl-important">② 4 พ.ค. 69</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- รอบ 2 -->
+        <div class="round-card">
+          <div class="round-header">
+            <div class="round-num" style="background:linear-gradient(135deg,#ef4444,#f87171);">
+              <span class="rn-label">รอบ</span>
+              <span class="rn-val">2</span>
+            </div>
+            <div class="round-title-block">
+              <div>
+                <h3>Quota</h3>
+                <p>โควตาภูมิภาค · มหาวิทยาลัยกำหนดคุณสมบัติและเกณฑ์เอง</p>
+                <span class="round-badge tag-done">✓ เสร็จสิ้น</span>
+              </div>
+            </div>
+          </div>
+          <div class="round-body">
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#ef4444"></span>รับสมัคร</div>
+              <div class="tl-date">มหาวิทยาลัย<br>กำหนด</div>
+              <div class="tl-sub">แต่ละสถาบัน<br>กำหนดเอง</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#6366f1"></span>ประกาศผล</div>
+              <div class="tl-date">2 พ.ค. 69</div>
+              <div class="tl-sub">ประกาศผล<br>ในระบบ</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#14b8a6"></span>ยืนยันสิทธิ์</div>
+              <div class="tl-date">2–3 พ.ค. 69</div>
+              <div class="tl-sub">ยืนยันผ่านระบบ<br>myTCAS</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#e11d48"></span>สละสิทธิ์</div>
+              <div class="tl-date tl-important">4 พ.ค. 69</div>
+              <div class="tl-sub">กำหนดการ<br>สุดท้าย</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- รอบ 3 -->
+        <div class="round-card" style="border-color:rgba(20,184,166,0.25);box-shadow:0 4px 28px rgba(20,184,166,0.12);">
+          <div class="round-header">
+            <div class="round-num" style="background:linear-gradient(135deg,#14b8a6,#06b6d4);">
+              <span class="rn-label">รอบ</span>
+              <span class="rn-val">3</span>
+            </div>
+            <div class="round-title-block">
+              <div>
+                <h3>Admission</h3>
+                <p>ระบบกลาง mytcas.com · ใช้คะแนน A-Level + TPAT</p>
+                <span class="round-badge tag-open">🔥 กำลังดำเนินการ</span>
+              </div>
+            </div>
+          </div>
+          <div class="round-body">
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#14b8a6"></span>รับสมัคร</div>
+              <div class="tl-date">6–12 พ.ค. 69</div>
+              <div class="tl-sub">ระบบ mytcas.com<br>สมัครออนไลน์</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#6366f1"></span>ประกาศผล</div>
+              <div class="tl-date">① 20 พ.ค. 69</div>
+              <div class="tl-sub">② 26 พ.ค. 69</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#14b8a6"></span>ยืนยันสิทธิ์</div>
+              <div class="tl-date">20–21 พ.ค. 69</div>
+              <div class="tl-sub">ยืนยัน/ไม่ยืนยัน<br>ภายในเวลากำหนด</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#e11d48"></span>สละสิทธิ์</div>
+              <div class="tl-date tl-important" style="font-size:1.05rem;">27 พ.ค. 69 ②</div>
+              <div class="tl-sub" style="color:var(--red);font-weight:600;">‼️ วันสุดท้าย</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- รอบ 4 -->
+        <div class="round-card">
+          <div class="round-header">
+            <div class="round-num" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+              <span class="rn-label">รอบ</span>
+              <span class="rn-val">4</span>
+            </div>
+            <div class="round-title-block">
+              <div>
+                <h3>Direct Admission</h3>
+                <p>รับตรงอิสระ · มหาวิทยาลัยรับสมัครโดยตรงผ่านระบบของสถาบัน</p>
+                <span class="round-badge tag-wait">⏳ กำลังจะมาถึง</span>
+              </div>
+            </div>
+          </div>
+          <div class="round-body">
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#6366f1"></span>รับสมัคร</div>
+              <div class="tl-date">28 พ.ค.–<br>14 มิ.ย. 69</div>
+              <div class="tl-sub">ที่ระบบของ<br>มหาวิทยาลัย</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#8b5cf6"></span>ประกาศผล</div>
+              <div class="tl-date">① 6 มิ.ย. 69</div>
+              <div class="tl-sub">② 17 มิ.ย. 69</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#14b8a6"></span>ยืนยันสิทธิ์</div>
+              <div class="tl-date">① 6–7 มิ.ย. 69</div>
+              <div class="tl-sub">② 17–18 มิ.ย. 69</div>
+            </div>
+            <div class="timeline-col">
+              <div class="tl-label"><span class="dot" style="background:#e11d48"></span>สละสิทธิ์</div>
+              <div class="tl-date">—</div>
+              <div class="tl-sub">ขึ้นอยู่กับ<br>มหาวิทยาลัย</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-banner">
+        ⚠️ ข้อมูลอ้างอิงจากกำหนดการ TCAS69 ที่ประกาศโดยทปอ. · ควรตรวจสอบกำหนดการล่าสุดที่ <strong>mytcas.com</strong> อีกครั้ง · วันที่อาจมีการเปลี่ยนแปลง
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TPAT PAGE ===== -->
+  <div class="page" id="page-tpat">
+    <div class="topbar"><div><h2>🎯 TPAT — ความถนัดวิชาชีพ</h2><p>คำนวณและเปรียบเทียบคะแนน TPAT</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">ป้อนคะแนน</div>
+        <div class="form-group">
+          <label>ประเภท TPAT</label>
+          <select id="tpat-type" onchange="calcTPAT()">
+            <option value="tpat1">TPAT 1 — ความถนัดทางแพทยศาสตร์ (กสพท)</option>
+            <option value="tpat2">TPAT 2 — ความถนัดศิลปกรรมศาสตร์</option>
+            <option value="tpat3">TPAT 3 — ความถนัดวิทยาศาสตร์ เทคโนโลยี และวิศวกรรมศาสตร์</option>
+            <option value="tpat4">TPAT 4 — ความถนัดทางสถาปัตยกรรมศาสตร์</option>
+            <option value="tpat5">TPAT 5 — ความถนัดครุศาสตร์ – ศึกษาศาสตร์</option>
+          </select>
+        </div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>คะแนนของคุณ (0–100)</label>
+            <input type="number" id="tpat-score" placeholder="เช่น 72.5" min="0" max="100" step="0.1" oninput="calcTPAT()">
+          </div>
+          <div class="form-group"><label>คะแนนเต็ม</label><input type="text" value="100" disabled></div>
+        </div>
+        <button class="btn-save" onclick="saveCurrentScore('tpat')">💾 บันทึกคะแนนนี้</button>
+      </div>
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="slabel">คะแนนของคุณ</div><div class="sval" id="tr-score">—</div></div>
+          <div class="stat-box"><div class="slabel">เปอร์เซ็นไทล์</div><div class="sval" id="tr-pct">—</div></div>
+          <div class="stat-box"><div class="slabel">สถานะ</div><div style="margin-top:8px" id="tr-status">—</div></div>
+        </div>
+        <div class="section-label">เทียบค่าเฉลี่ยรายปี</div>
+        <div id="tpat-bars"></div>
+      </div>
+      <div class="card">
+        <div class="section-label">คะแนนที่บันทึกไว้</div>
+        <div id="saved-scores-tpat"></div>
+        <button onclick="clearAllScores()" class="btn-clear-all">🗑️ ล้างทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== A-LEVEL PAGE ===== -->
+  <div class="page" id="page-alevel">
+    <div class="topbar"><div><h2>📝 A-Level — วิชาสามัญ</h2><p>คำนวณและเปรียบเทียบคะแนน A-Level</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">ป้อนคะแนน</div>
+        <div class="form-group">
+          <label>เลือกวิชา</label>
+          <select id="al-subject" onchange="calcALevel()">
+            <option value="thai">ภาษาไทย</option>
+            <option value="social">สังคมศึกษา</option>
+            <option value="eng">ภาษาอังกฤษ</option>
+            <option value="math1">คณิตศาสตร์ 1</option>
+            <option value="math2">คณิตศาสตร์ 2</option>
+            <option value="science">วิทยาศาสตร์</option>
+            <option value="bio">ชีววิทยา</option>
+            <option value="chem">เคมี</option>
+            <option value="phy">ฟิสิกส์</option>
+          </select>
+        </div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>คะแนนของคุณ (0–100)</label>
+            <input type="number" id="al-score" placeholder="เช่น 68" min="0" max="100" step="0.1" oninput="calcALevel()">
+          </div>
+          <div class="form-group"><label>คะแนนเต็ม</label><input type="text" value="100" disabled></div>
+        </div>
+        <button class="btn-save" onclick="saveCurrentScore('alevel')">💾 บันทึกคะแนนนี้</button>
+      </div>
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="slabel">คะแนนของคุณ</div><div class="sval" id="al-your">—</div></div>
+          <div class="stat-box"><div class="slabel">เปอร์เซ็นไทล์</div><div class="sval" id="al-pct">—</div></div>
+          <div class="stat-box"><div class="slabel">สถานะ</div><div style="margin-top:8px" id="al-status">—</div></div>
+        </div>
+        <div class="section-label">เทียบค่าเฉลี่ยรายปี</div>
+        <div id="al-bars"></div>
+      </div>
+      <div class="card">
+        <div class="section-label">คะแนนที่บันทึกไว้</div>
+        <div id="saved-scores-al"></div>
+        <button onclick="clearAllScores()" class="btn-clear-all">🗑️ ล้างทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GPA PAGE ===== -->
+  <div class="page" id="page-gpa">
+    <div class="topbar"><div><h2>🎓 คำนวณ GPA</h2><p>คำนวณเกรดเฉลี่ยสะสม</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">รายวิชา</div>
+        <div id="subjects-list"></div>
+        <div class="gpa-actions">
+          <button onclick="addSubject()" class="btn btn-add">+ เพิ่มวิชาใหม่</button>
+          <button onclick="clearAllGPA()" class="btn btn-clr">🗑️ ล้างทั้งหมด</button>
+        </div>
+        <div class="gpa-result">
+          <div class="label">เกรดเฉลี่ยรวม</div>
+          <div class="number" id="gpa-result">0.00</div>
+          <div class="rank" id="gpa-rank"></div>
+          <div class="credit">หน่วยกิตทั้งหมด: <strong id="total-credit">0</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RECOMMEND PAGE ===== -->
+  <div class="page" id="page-recommend">
+    <div class="topbar"><div><h2>🤖 แนะนำคณะ</h2><p>แนะนำคณะตามคะแนนของคุณ</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">กรอกคะแนน</div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>ประเภท TPAT</label>
+            <select id="tpat-type-rec" onchange="recommendFaculties()">
+              <option value="tpat1">TPAT 1 — แพทยศาสตร์</option>
+              <option value="tpat3">TPAT 3 — วิทยาศาสตร์-วิศวกรรม</option>
+              <option value="tpat4">TPAT 4 — สถาปัตยกรรม</option>
+              <option value="tpat5">TPAT 5 — ครุศาสตร์</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>คะแนน TPAT</label>
+            <input type="number" id="tpat-score-rec" min="0" max="100" value="72" oninput="recommendFaculties()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>A-Level วิชาที่มีคะแนน</label>
+          <div class="al-checks">
+            <label><input type="checkbox" value="math2" class="al-check" onchange="recommendFaculties()"> คณิตศาสตร์ 2</label>
+            <label><input type="checkbox" value="phy" class="al-check" onchange="recommendFaculties()"> ฟิสิกส์</label>
+            <label><input type="checkbox" value="chem" class="al-check" onchange="recommendFaculties()"> เคมี</label>
+            <label><input type="checkbox" value="bio" class="al-check" onchange="recommendFaculties()"> ชีววิทยา</label>
+            <label><input type="checkbox" value="eng" class="al-check" onchange="recommendFaculties()"> ภาษาอังกฤษ</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>คะแนน A-Level เฉลี่ย</label>
+          <input type="number" id="al-score-rec" min="0" max="100" value="68" oninput="recommendFaculties()">
+        </div>
+        <div id="recommend-result" class="recommend-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FACULTY PAGE ===== -->
+  <div class="page" id="page-faculty">
+    <div class="topbar"><div><h2>🏛️ คณะยอดนิยม</h2><p>เกณฑ์คะแนนคณะยอดนิยม ปี 2569</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">เกณฑ์คณะยอดนิยม · 2569</div>
+        <div style="overflow-x:auto">
+          <table class="faculty-table" id="faculty-tbl"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COMPARE PAGE ===== -->
+  <div class="page" id="page-compare">
+    <div class="topbar"><div><h2>📊 เปรียบเทียบ</h2><p>แนวโน้มค่าเฉลี่ยคะแนน 2566–2569</p></div></div>
+    <div class="page-inner">
+      <div class="card">
+        <div class="section-label">ค่าเฉลี่ย A-Level 2566–2569</div>
+        <div style="overflow-x:auto"><table class="faculty-table" id="al-compare-tbl"></table></div>
+      </div>
+      <div class="card">
+        <div class="section-label">ค่าเฉลี่ย TPAT 2566–2569</div>
+        <div style="overflow-x:auto"><table class="faculty-table" id="tpat-compare-tbl"></table></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ===== DATA =====
+const YEARS=[2566,2567,2568,2569];
+const COLORS=["#6366f1","#8b5cf6","#06b6d4","#10b981"];
+const TPAT={
+  tpat1:{name:"TPAT 1 แพทยศาสตร์",pass:68,avg:{2566:58.2,2567:59.8,2568:61.5,2569:62.8}},
+  tpat2:{name:"TPAT 2 ศิลปกรรมศาสตร์",pass:58,avg:{2566:52.4,2567:53.1,2568:54.3,2569:55.0}},
+  tpat3:{name:"TPAT 3 วิทยาศาสตร์-วิศวกรรม",pass:62,avg:{2566:57.5,2567:58.9,2568:60.2,2569:61.0}},
+  tpat4:{name:"TPAT 4 สถาปัตยกรรม",pass:60,avg:{2566:54.8,2567:56.0,2568:57.4,2569:58.2}},
+  tpat5:{name:"TPAT 5 ครุศาสตร์",pass:57,avg:{2566:53.9,2567:55.2,2568:56.7,2569:57.5}}
+};
+const AL={
+  thai:{name:"ภาษาไทย",avg:{2566:43.5,2567:44.2,2568:45.1,2569:45.8}},
+  social:{name:"สังคมศึกษา",avg:{2566:38.2,2567:39.0,2568:40.3,2569:41.0}},
+  eng:{name:"ภาษาอังกฤษ",avg:{2566:33.5,2567:34.8,2568:35.6,2569:36.2}},
+  math1:{name:"คณิตศาสตร์ 1",avg:{2566:29.8,2567:31.2,2568:32.0,2569:32.5}},
+  math2:{name:"คณิตศาสตร์ 2",avg:{2566:22.4,2567:24.1,2568:25.3,2569:26.0}},
+  science:{name:"วิทยาศาสตร์",avg:{2566:41.0,2567:42.5,2568:43.2,2569:43.8}},
+  bio:{name:"ชีววิทยา",avg:{2566:36.7,2567:38.1,2568:39.0,2569:39.5}},
+  chem:{name:"เคมี",avg:{2566:30.1,2567:31.5,2568:32.8,2569:33.2}},
+  phy:{name:"ฟิสิกส์",avg:{2566:28.3,2567:29.6,2568:30.5,2569:31.0}}
+};
+const FACULTIES=[
+  {name:"แพทยศาสตร์",uni:"จุฬาฯ, มหิดล, เชียงใหม่, ขอนแก่น, สงขลานครินทร์",tpat:"≥ 76",al:"สูงมาก"},
+  {name:"ทันตแพทยศาสตร์",uni:"จุฬาฯ, มหิดล, เชียงใหม่, ขอนแก่น",tpat:"≥ 73",al:"สูงมาก"},
+  {name:"เภสัชศาสตร์",uni:"จุฬาฯ, มหิดล, ศิลปากร, ขอนแก่น, มศว",tpat:"≥ 71",al:"เคมี + ชีว"},
+  {name:"วิศวกรรมศาสตร์",uni:"จุฬาฯ, เกษตร, มหิดล, ลาดกระบัง, ธรรมศาสตร์",tpat:"≥ 66",al:"Math2 + Phy"},
+  {name:"คอมพิวเตอร์",uni:"จุฬาฯ, ธรรมศาสตร์, เกษตร, มหิดล, ลาดกระบัง, มศว",tpat:"≥ 64",al:"Math2 + Phy"},
+  {name:"สถาปัตยกรรมศาสตร์",uni:"จุฬาฯ, ศิลปากร, มหิดล, ลาดกระบัง",tpat:"≥ 69",al:"TPAT4"},
+  {name:"นิติศาสตร์",uni:"ธรรมศาสตร์, จุฬาฯ, เกษตร, รามคำแหง",tpat:"-",al:"สังคม + อังกฤษ"},
+  {name:"เศรษฐศาสตร์",uni:"ธรรมศาสตร์, จุฬาฯ, เกษตร, มหิดล",tpat:"-",al:"สังคม + คณิต"},
+  {name:"ครุศาสตร์/ศึกษาศาสตร์",uni:"จุฬาฯ, มหิดล, มศว, สวนสุนันทา, เชียงใหม่",tpat:"≥ 59",al:"TPAT5"},
+  {name:"พยาบาลศาสตร์",uni:"มหิดล, จุฬาฯ, ขอนแก่น, เชียงใหม่, สงขลา",tpat:"≥ 66",al:"วิทยาศาสตร์"},
+  {name:"บัญชี/บริหารธุรกิจ",uni:"จุฬาฯ, ธรรมศาสตร์, เกษตร, มหิดล, ศิลปากร",tpat:"-",al:"คณิต + อังกฤษ"},
+  {name:"นิเทศศาสตร์",uni:"จุฬาฯ, ธรรมศาสตร์, กรุงเทพ, มศว",tpat:"-",al:"ไทย + สังคม"},
+  {name:"รัฐศาสตร์",uni:"จุฬาฯ, ธรรมศาสตร์, เกษตร, รามคำแหง",tpat:"-",al:"สังคม"},
+  {name:"สัตวแพทยศาสตร์",uni:"จุฬาฯ, เกษตร, มหิดล, ขอนแก่น",tpat:"≥ 70",al:"ชีว + เคมี"}
+];
+
+function fmt(n){return n%1===0?n:n.toFixed(1);}
+
+function renderBars(id,data,score){
+  let html='';
+  YEARS.forEach((yr,i)=>{
+    const avg=data.avg[yr];const c=COLORS[i];
+    html+=`<div class="year-row">
+      <div class="yr-label">${yr}</div>
+      <div class="bar-area">
+        <div class="bar-meta"><span>เฉลี่ย ${fmt(avg)}</span>${score!=null?`<span style="color:${c};font-weight:700">คุณ ${fmt(score)}</span>`:''}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${avg}%;background:rgba(79,70,229,0.3)"></div></div>
+        ${score!=null?`<div class="bar-track" style="margin-top:3px"><div class="bar-fill" style="width:${Math.min(100,score)}%;background:${c}"></div></div>`:''}
+      </div></div>`;
+  });
+  document.getElementById(id).innerHTML=html;
+}
+
+function percentile(score,avg){
+  const z=(score-avg)/18;
+  return Math.max(1,Math.min(99,Math.round(50+50*Math.tanh(z*0.85))));
+}
+function statusBadge(score,pass){
+  if(score>=pass+18)return`<span class="badge badge-pass">✓ ดีมาก</span>`;
+  if(score>=pass)return`<span class="badge badge-pass">✓ ผ่านเกณฑ์</span>`;
+  if(score>=pass*0.88)return`<span class="badge badge-near">~ ใกล้เกณฑ์</span>`;
+  return`<span class="badge badge-fail">✗ ต่ำกว่าเกณฑ์</span>`;
+}
+
+function calcTPAT(){
+  const key=document.getElementById('tpat-type').value;
+  let score=parseFloat(document.getElementById('tpat-score').value)||null;
+  if(score)score=Math.min(100,Math.max(0,score));
+  const d=TPAT[key];
+  document.getElementById('tr-score').textContent=score!=null?fmt(score):'—';
+  document.getElementById('tr-pct').textContent=score!=null?percentile(score,d.avg[2569])+'%':'—';
+  document.getElementById('tr-status').innerHTML=score!=null?statusBadge(score,d.pass):'—';
+  renderBars('tpat-bars',d,score);
+}
+function calcALevel(){
+  const key=document.getElementById('al-subject').value;
+  let score=parseFloat(document.getElementById('al-score').value)||null;
+  if(score)score=Math.min(100,Math.max(0,score));
+  const d=AL[key];
+  document.getElementById('al-your').textContent=score!=null?fmt(score):'—';
+  document.getElementById('al-pct').textContent=score!=null?percentile(score,d.avg[2569])+'%':'—';
+  document.getElementById('al-status').innerHTML=score!=null?statusBadge(score,score>=40?score*0.85:30):'—';
+  renderBars('al-bars',d,score);
+}
+
+// GPA
+let subjects=[];
+try{subjects=JSON.parse(localStorage.getItem('gpaSubjects'))||[];}catch(e){}
+function getGPARank(gpa){
+  if(gpa>=3.50)return{text:"🏆 ดีเยี่ยม (Honors)"};
+  if(gpa>=3.00)return{text:"🌟 ดีมาก"};
+  if(gpa>=2.50)return{text:"👍 ปานกลาง"};
+  if(gpa>0)return{text:"⚠️ ควรพัฒนา"};
+  return{text:""};
+}
+function renderSubjects(){
+  const c=document.getElementById('subjects-list');
+  if(!subjects.length){c.innerHTML=`<div class="empty-state"><div class="icon">📚</div><div>ยังไม่มีวิชา กดปุ่ม "+ เพิ่มวิชาใหม่" เพื่อเริ่มต้น</div></div>`;calculateGPA();return;}
+  let html='';
+  subjects.forEach((s,i)=>{
+    html+=`<div class="subject-row">
+      <div><label>ชื่อวิชา</label><input type="text" value="${s.name||''}" placeholder="ชื่อวิชา" onchange="updateSubject(${i},'name',this.value)"></div>
+      <div><label>หน่วยกิต</label><input type="number" value="${s.credit||1}" min="0.5" max="6" step="0.5" onchange="updateSubject(${i},'credit',parseFloat(this.value))"></div>
+      <div><label>เกรด</label><input type="number" value="${s.grade||2.0}" min="0" max="4" step="0.25" onchange="updateSubject(${i},'grade',parseFloat(this.value))" style="text-align:center;font-weight:700"></div>
+      <button onclick="removeSubject(${i})" class="remove-btn">×</button>
+    </div>`;
+  });
+  c.innerHTML=html;calculateGPA();
+}
+function addSubject(){subjects.push({name:"",credit:1,grade:2.0});saveGPA();renderSubjects();}
+function removeSubject(i){subjects.splice(i,1);saveGPA();renderSubjects();}
+function updateSubject(i,f,v){subjects[i][f]=v;saveGPA();calculateGPA();}
+function saveGPA(){try{localStorage.setItem('gpaSubjects',JSON.stringify(subjects));}catch(e){}}
+function clearAllGPA(){if(confirm("ล้างวิชาทั้งหมด?")){subjects=[];saveGPA();renderSubjects();}}
+function calculateGPA(){
+  let pts=0,creds=0;
+  subjects.forEach(s=>{if(s.credit&&s.grade!==undefined){pts+=parseFloat(s.grade)*parseFloat(s.credit);creds+=parseFloat(s.credit);}});
+  const gpa=creds>0?(pts/creds).toFixed(2):"0.00";
+  const rank=getGPARank(parseFloat(gpa));
+  document.getElementById('gpa-result').textContent=gpa;
+  document.getElementById('total-credit').textContent=creds.toFixed(1);
+  document.getElementById('gpa-rank').textContent=rank.text;
+}
+
+// SAVED SCORES
+let savedScores=[];
+try{savedScores=JSON.parse(localStorage.getItem('tcasSavedScores'))||[];}catch(e){}
+function saveCurrentScore(type){
+  let score,name;
+  if(type==='tpat'){score=parseFloat(document.getElementById('tpat-score').value);name=TPAT[document.getElementById('tpat-type').value].name;}
+  else{score=parseFloat(document.getElementById('al-score').value);name=AL[document.getElementById('al-subject').value].name;}
+  if(!score)return alert("กรุณากรอกคะแนนก่อนบันทึก");
+  savedScores.unshift({type:type.toUpperCase(),subject:name,score,date:new Date().toLocaleDateString('th-TH')});
+  if(savedScores.length>15)savedScores.pop();
+  try{localStorage.setItem('tcasSavedScores',JSON.stringify(savedScores));}catch(e){}
+  loadSavedScores();
+}
+function loadSavedScores(){
+  ['tpat','al'].forEach(t=>{
+    const id=`saved-scores-${t}`;
+    const el=document.getElementById(id);
+    if(!el)return;
+    const filtered=savedScores.filter(s=>s.type===t.toUpperCase());
+    if(!filtered.length){el.innerHTML=`<div class="empty-state"><div class="icon">📋</div><div>ยังไม่มีคะแนนที่บันทึก</div></div>`;return;}
+    el.innerHTML=`<div class="saved-list">${filtered.map(item=>`
+      <div class="saved-item">
+        <div><div class="si-name">${item.type} — ${item.subject}</div><div class="si-meta">${item.date}</div></div>
+        <div class="si-score">${item.score}</div>
+      </div>`).join('')}</div>`;
+  });
+}
+function clearAllScores(){
+  if(confirm("ล้างคะแนนที่บันทึกทั้งหมด?")){
+    savedScores=[];
+    try{localStorage.removeItem('tcasSavedScores');}catch(e){}
+    loadSavedScores();
+  }
+}
+
+// TABLES
+function buildFacultyTable(){
+  document.getElementById('faculty-tbl').innerHTML=`
+    <thead><tr><th>คณะ</th><th>มหาวิทยาลัย</th><th>TPAT</th><th>A-Level</th></tr></thead>
+    <tbody>${FACULTIES.map(f=>`<tr>
+      <td>${f.name}</td>
+      <td style="color:var(--ink3);font-size:0.83rem">${f.uni}</td>
+      <td><span style="font-weight:700;color:var(--accent)">${f.tpat}</span></td>
+      <td style="font-size:0.85rem">${f.al}</td>
+    </tr>`).join('')}</tbody>`;
+}
+function buildCompareTables(){
+  const alData=Object.values(AL);
+  document.getElementById('al-compare-tbl').innerHTML=`
+    <thead><tr><th>วิชา</th><th>2566</th><th>2567</th><th>2568</th><th>2569 ↑</th></tr></thead>
+    <tbody>${alData.map(s=>{const trend=s.avg[2569]-s.avg[2566];return`<tr>
+      <td>${s.name}</td><td>${s.avg[2566]}</td><td>${s.avg[2567]}</td><td>${s.avg[2568]}</td>
+      <td><span class="compare-num">${s.avg[2569]}</span> <span class="trend-up">+${trend.toFixed(1)}</span></td>
+    </tr>`;}).join('')}</tbody>`;
+  document.getElementById('tpat-compare-tbl').innerHTML=`
+    <thead><tr><th>ประเภท</th><th>2566</th><th>2567</th><th>2568</th><th>2569 ↑</th></tr></thead>
+    <tbody>${Object.values(TPAT).map(t=>{const trend=t.avg[2569]-t.avg[2566];return`<tr>
+      <td>${t.name}</td><td>${t.avg[2566]}</td><td>${t.avg[2567]}</td><td>${t.avg[2568]}</td>
+      <td><span class="compare-num">${t.avg[2569]}</span> <span class="trend-up">+${trend.toFixed(1)}</span></td>
+    </tr>`;}).join('')}</tbody>`;
+}
+
+// RECOMMEND
+function recommendFaculties(){
+  const tpatScore=parseFloat(document.getElementById('tpat-score-rec').value)||0;
+  const alScore=parseFloat(document.getElementById('al-score-rec').value)||0;
+  const rec=[
+    {name:"แพทยศาสตร์",tpatMin:76,alMin:72,uni:"จุฬาฯ, มหิดล, เชียงใหม่"},
+    {name:"ทันตแพทยศาสตร์",tpatMin:73,alMin:70,uni:"จุฬาฯ, มหิดล"},
+    {name:"เภสัชศาสตร์",tpatMin:71,alMin:68,uni:"จุฬาฯ, มหิดล, ศิลปากร"},
+    {name:"วิศวกรรมศาสตร์",tpatMin:66,alMin:65,uni:"จุฬาฯ, เกษตร, ลาดกระบัง"},
+    {name:"คอมพิวเตอร์",tpatMin:64,alMin:62,uni:"จุฬาฯ, ธรรมศาสตร์, เกษตร"},
+    {name:"สถาปัตยกรรม",tpatMin:69,alMin:63,uni:"จุฬาฯ, ศิลปากร, ลาดกระบัง"},
+    {name:"ครุศาสตร์",tpatMin:59,alMin:55,uni:"จุฬาฯ, มหิดล, มศว"},
+    {name:"สัตวแพทยศาสตร์",tpatMin:70,alMin:66,uni:"จุฬาฯ, เกษตร, มหิดล"},
+  ];
+  const c=document.getElementById('recommend-result');
+  const sorted=rec.map(f=>{
+    const tm=tpatScore>=f.tpatMin,am=alScore>=f.alMin;
+    return{...f,match:(tm&&am)?2:(tm||am)?1:0};
+  }).sort((a,b)=>b.match-a.match);
+  c.innerHTML=sorted.map(f=>{
+    const tm=tpatScore>=f.tpatMin,am=alScore>=f.alMin;
+    const cls=(tm&&am)?'good':(tm||am)?'ok':'';
+    return`<div class="rec-card ${cls}">
+      <h3>${f.name}</h3>
+      <div class="rec-row"><span>TPAT (${tpatScore} / ${f.tpatMin})</span><span>${tm?'✅':'❌'}</span></div>
+      <div class="rec-row"><span>A-Level (${alScore} / ${f.alMin})</span><span>${am?'✅':'❌'}</span></div>
+      <div class="rec-row" style="font-size:0.78rem;color:var(--ink3)"><span>${f.uni}</span></div>
+    </div>`;
+  }).join('');
+}
+
+// TABS
+function switchPage(page){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.nav-item[onclick="switchPage('${page}')"]`).classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  if(page==='compare')buildCompareTables();
+  if(page==='gpa')renderSubjects();
+  if(page==='recommend')recommendFaculties();
+  if(page==='faculty')buildFacultyTable();
+}
+
+// INIT
+calcTPAT();calcALevel();buildFacultyTable();loadSavedScores();renderSubjects();recommendFaculties();
+</script>
+</body>
+</html>
